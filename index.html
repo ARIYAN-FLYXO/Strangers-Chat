@@ -113,7 +113,7 @@
 
       <div class="online-pill">
         <span class="online-dot"></span>
-        <span id="onlineCount">0</span> strangers online now
+        <span id="onlineCount">1</span> strangers online now
       </div>
 
       <button id="openSetupBtn" class="cta-main" type="button">Start chatting</button>
@@ -172,7 +172,7 @@
           <div class="logo-pair"><span class="c1"></span><span class="c2"></span></div>
           <div>
             <div class="chat-title">Chatting with a stranger</div>
-            <div class="chat-sub"><span class="online-dot"></span><span id="chatOnline">0</span> online</div>
+            <div class="chat-sub"><span class="online-dot"></span><span id="chatOnline">1</span> online</div>
           </div>
         </div>
         <button id="reportBtn" class="next-btn" type="button" style="height:34px;padding:0 10px;font-size:0.78rem;">Report</button>
@@ -215,27 +215,39 @@
       setup: document.getElementById("screenSetup"),
       chat: document.getElementById("screenChat")
     };
+    const landingErr = document.getElementById("landingErr");
 
     function showScreen(name) {
       Object.values(screens).forEach((s) => s.classList.remove("active"));
       if (screens[name]) screens[name].classList.add("active");
     }
 
-    // Wire navigation immediately so UI never freezes even if Firebase fails
+    // Immediate navigation wiring (never blocked by Firebase)
     document.getElementById("openSetupBtn").addEventListener("click", () => showScreen("setup"));
     document.getElementById("backHomeBtn").addEventListener("click", () => showScreen("landing"));
 
+    window.addEventListener("error", (ev) => {
+      if (landingErr) landingErr.textContent = "Error: " + (ev.message || "script error");
+    });
+
     let db = null;
     try {
-      firebase.initializeApp(firebaseConfig);
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       db = firebase.database();
     } catch (e) {
-      document.getElementById("landingErr").textContent = "Firebase init error: " + e.message;
+      landingErr.textContent = "Firebase init error: " + e.message;
     }
 
     const myId = "u_" + Math.random().toString(36).slice(2, 9) + "_" + Date.now().toString(36);
 
-    // REAL-TIME ONLINE PRESENCE (No fake numbers)
+    function setOnlineCount(count) {
+      const safeCount = Math.max(1, Number(count) || 1);
+      const txt = safeCount.toLocaleString();
+      document.getElementById("onlineCount").textContent = txt;
+      document.getElementById("chatOnline").textContent = txt;
+    }
+
+    // REAL-TIME ONLINE PRESENCE (at least 1 for current user)
     if (db) {
       const myPresenceRef = db.ref("presence/" + myId);
       db.ref(".info/connected").on("value", (snap) => {
@@ -246,9 +258,10 @@
       });
 
       db.ref("presence").on("value", (snap) => {
-        const count = snap.numChildren();
-        document.getElementById("onlineCount").textContent = count.toLocaleString();
-        document.getElementById("chatOnline").textContent = count.toLocaleString();
+        setOnlineCount(snap.numChildren());
+      }, (err) => {
+        landingErr.textContent = "Presence read error: " + err.message;
+        setOnlineCount(1);
       });
     }
 
@@ -414,4 +427,149 @@
         if (partnerId) {
           const newRoomId = "r_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
           const claim = await queueRoot.child(partnerId).transaction((current) => {
-            if (!c
+            if (!current || current.status !== "waiting") return;
+            return { ...current, status: "matched", roomId: newRoomId, matchedWith: myId };
+          });
+
+          if (claim.committed && claim.snapshot.val()?.matchedWith === myId) {
+            await db.ref("rooms/" + newRoomId).set({
+              users: { [myId]: true, [partnerId]: true },
+              active: true,
+              createdAt: firebase.database.ServerValue.TIMESTAMP
+            });
+            await db.ref("matches/" + partnerId).set({
+              roomId: newRoomId,
+              peer: myId,
+              ts: firebase.database.ServerValue.TIMESTAMP
+            });
+            await queueRoot.child(partnerId).remove().catch(() => {});
+            enterRoom(newRoomId);
+            return;
+          }
+        }
+
+        queueRef = queueRoot.child(myId);
+        await queueRef.set({
+          status: "waiting",
+          region,
+          interest,
+          joinedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+        queueRef.onDisconnect().remove();
+
+        matchRef = db.ref("matches/" + myId);
+        matchRef.onDisconnect().remove();
+
+        matchRef.on("value", async (s) => {
+          const data = s.val();
+          if (!data || !data.roomId || !isSearching) return;
+          const targetRoom = data.roomId;
+          await matchRef.off();
+          await matchRef.remove().catch(() => {});
+          if (queueRef) { await queueRef.remove().catch(() => {}); queueRef = null; }
+          enterRoom(targetRoom);
+        });
+      } catch (e) {
+        setErr("Match error: " + (e.message || "check Firebase Rules"));
+        setChip("end", "Error");
+      }
+    }
+
+    function enterRoom(id) {
+      isSearching = false;
+      roomId = id;
+      roomRef = db.ref("rooms/" + id);
+      msgRows.clear();
+
+      setChip("", "Connected");
+      addSys("You are now chatting with a stranger. Say hi!");
+      msgInput.disabled = false;
+      sendBtn.disabled = false;
+      msgInput.focus();
+
+      roomRef.child("active").onDisconnect().set(false);
+
+      roomRef.child("messages").on("child_added", (s) => {
+        const m = s.val();
+        if (!m || typeof m.text !== "string") return;
+        const mine = m.sender === myId;
+        addMsg(s.key, m.text, mine, !!m.seen);
+        if (!mine && !m.seen) {
+          roomRef.child("messages/" + s.key + "/seen").set(true).catch(() => {});
+        }
+      });
+
+      roomRef.child("messages").on("child_changed", (s) => {
+        const m = s.val();
+        if (!m || m.sender !== myId) return;
+        addMsg(s.key, m.text, true, !!m.seen);
+      });
+
+      roomRef.child("active").on("value", async (s) => {
+        if (s.val() === false && roomId === id) {
+          setChip("end", "Disconnected");
+          addSys("Stranger left the chat.", true);
+          msgInput.disabled = true;
+          sendBtn.disabled = true;
+          await detachRoom();
+          roomRef = null;
+          roomId = null;
+          renderChatOver();
+        }
+      });
+    }
+
+    async function sendMsg() {
+      const text = msgInput.value.trim();
+      if (!text || !roomRef || !roomId) return;
+      msgInput.value = "";
+      try {
+        await roomRef.child("messages").push({
+          sender: myId,
+          text,
+          seen: false,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+        setErr("");
+      } catch (e) {
+        setErr("Send failed: check Firebase Rules");
+      }
+    }
+
+    document.getElementById("startChatBtn").addEventListener("click", () => {
+      if (!document.getElementById("ageCheck").checked) {
+        setErr("Please confirm you are 18 or older.");
+        return;
+      }
+      findOrWait();
+    });
+
+    nextBtn.addEventListener("click", findOrWait);
+    sendBtn.addEventListener("click", sendMsg);
+    msgInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); sendMsg(); }
+    });
+
+    reportBtn.addEventListener("click", async () => {
+      if (!roomId || !db) return;
+      await db.ref("reports").push({ roomId, by: myId, ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
+      await cleanupAll(true);
+      setChip("end", "Reported");
+      addSys("User reported. Chat ended.", true);
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      renderChatOver();
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (db) db.ref("presence/" + myId).remove().catch(() => {});
+      if (queueRef) queueRef.remove().catch(() => {});
+      if (roomRef) roomRef.child("active").set(false).catch(() => {});
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
