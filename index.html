@@ -194,21 +194,22 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    // ====== 1. REPLACE WITH YOUR FIREBASE CONFIG ======
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-      projectId: "YOUR_PROJECT",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+      apiKey: "AIzaSyD0Dd0Gq6oEMg4FbC3BB7Qrv6zXqYaW6oA",
+      authDomain: "strangers-chat-d4c80.firebaseapp.com",
+      databaseURL: "https://strangers-chat-d4c80-default-rtdb.firebaseio.com",
+      projectId: "strangers-chat-d4c80",
+      storageBucket: "strangers-chat-d4c80.firebasestorage.app",
+      messagingSenderId: "878539412192",
+      appId: "1:878539412192:web:7b8c069c91aa7791bff685",
+      measurementId: "G-T108B8NC7F"
     };
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    // ====== 2. UI ELEMENTS ======
+    // ====== UI ELEMENTS ======
     const chatArea = document.getElementById("chatArea");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
@@ -219,7 +220,7 @@
     const statusText = document.getElementById("statusText");
     const typingIndicator = document.getElementById("typingIndicator");
 
-    // ====== 3. STATE ======
+    // ====== STATE ======
     const myId = "user_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now();
     let currentRoomId = null;
     let queueRef = null;
@@ -227,7 +228,7 @@
     let typingTimeout = null;
 
     // Basic word filter
-    const badWords = ["gali1", "gali2"]; // এখানে প্রয়োজনমতো ওয়ার্ড যোগ করতে পারো
+    const badWords = ["gali1", "gali2"];
     function cleanText(text) {
       let result = text;
       badWords.forEach((word) => {
@@ -268,7 +269,7 @@
       typingIndicator.textContent = "";
     }
 
-    // ====== 4. MATCHMAKING ======
+    // ====== MATCHMAKING ======
     async function startSearch() {
       await cleanup();
       chatArea.innerHTML = "";
@@ -289,7 +290,6 @@
       });
 
       if (matchedUser) {
-        // Pair found -> create room
         const roomId = "room_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         await waitingListRef.child(matchedUser).remove();
 
@@ -302,7 +302,6 @@
         await db.ref("matches/" + matchedUser).set(roomId);
         joinRoom(roomId);
       } else {
-        // Wait in queue
         queueRef = waitingListRef.child(myId);
         await queueRef.set({ joinedAt: firebase.database.ServerValue.TIMESTAMP });
         queueRef.onDisconnect().remove();
@@ -335,17 +334,14 @@
       startBtn.disabled = false;
       startBtn.textContent = "Next";
 
-      // If I disconnect unexpectedly, mark room inactive
       roomRef.child("active").onDisconnect().set(false);
 
-      // Listen for messages
       roomRef.child("messages").on("child_added", (snap) => {
         const msg = snap.val();
         if (!msg) return;
         addChatMsg(msg.text, msg.sender === myId);
       });
 
-      // Listen for typing
       roomRef.child("typing").on("value", (snap) => {
         const typingMap = snap.val() || {};
         const strangerTyping = Object.keys(typingMap).some(
@@ -354,7 +350,6 @@
         typingIndicator.textContent = strangerTyping ? "Stranger is typing..." : "";
       });
 
-      // Listen for partner leaving
       roomRef.child("active").on("value", (snap) => {
         if (snap.val() === false && currentRoomId === roomId) {
           addSystemMsg("Stranger has left the chat.");
@@ -403,7 +398,7 @@
       currentRoomId = null;
     }
 
-    // ====== 5. EVENTS ======
+    // ====== EVENTS ======
     startBtn.addEventListener("click", () => {
       startSearch();
     });
@@ -446,7 +441,6 @@
       cleanup();
     });
 
-    // Register Service Worker for PWA
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
