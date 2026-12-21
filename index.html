@@ -222,7 +222,6 @@
       if (screens[name]) screens[name].classList.add("active");
     }
 
-    // Immediate navigation wiring (never blocked by Firebase)
     document.getElementById("openSetupBtn").addEventListener("click", () => showScreen("setup"));
     document.getElementById("backHomeBtn").addEventListener("click", () => showScreen("landing"));
 
@@ -247,7 +246,6 @@
       document.getElementById("chatOnline").textContent = txt;
     }
 
-    // REAL-TIME ONLINE PRESENCE (at least 1 for current user)
     if (db) {
       const myPresenceRef = db.ref("presence/" + myId);
       db.ref(".info/connected").on("value", (snap) => {
@@ -299,7 +297,9 @@
     let roomRef = null;
     let matchRef = null;
     let queueRef = null;
+    let retryTimer = null;
     let isSearching = false;
+    let enteredRoom = false;
     let msgRows = new Map();
 
     function setErr(t = "") { errLine.textContent = t; }
@@ -364,6 +364,10 @@
     }
 
     async function detachRoom() {
+      if (retryTimer) {
+        clearInterval(retryTimer);
+        retryTimer = null;
+      }
       if (roomRef) {
         roomRef.child("messages").off();
         roomRef.child("active").off();
@@ -374,6 +378,7 @@
 
     async function cleanupAll(markInactive = true) {
       isSearching = false;
+      enteredRoom = false;
       await detachRoom();
       if (queueRef) {
         await queueRef.onDisconnect().cancel().catch(() => {});
@@ -397,6 +402,64 @@
       showScreen("landing");
     });
 
+    async function tryMatchOnce(queueRoot) {
+      if (enteredRoom || !isSearching) return false;
+      const snap = await queueRoot.once("value");
+      const candidates = [];
+      snap.forEach((child) => {
+        const v = child.val();
+        if (child.key !== myId && v && v.status === "waiting") {
+          candidates.push({ id: child.key, joinedAt: v.joinedAt || 0 });
+        }
+      });
+      candidates.sort((a, b) => a.joinedAt - b.joinedAt);
+
+      for (const c of candidates) {
+        if (enteredRoom || !isSearching) return true;
+        const newRoomId = "r_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+
+        const claimPartner = await queueRoot.child(c.id).transaction((curr) => {
+          if (!curr || curr.status !== "waiting") return;
+          return { ...curr, status: "matched", roomId: newRoomId, matchedWith: myId };
+        });
+        if (!claimPartner.committed) continue;
+
+        const claimMe = await queueRoot.child(myId).transaction((curr) => {
+          if (!curr || curr.status !== "waiting") return;
+          return { ...curr, status: "matched", roomId: newRoomId, matchedWith: c.id };
+        });
+        if (!claimMe.committed) {
+          await queueRoot.child(c.id).update({ status: "waiting", roomId: null, matchedWith: null }).catch(() => {});
+          continue;
+        }
+
+        await db.ref("rooms/" + newRoomId).set({
+          users: { [myId]: true, [c.id]: true },
+          active: true,
+          createdAt: firebase.database.ServerValue.TIMESTAMP
+        });
+
+        await db.ref("matches/" + c.id).set({
+          roomId: newRoomId,
+          peer: myId,
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+
+        await queueRoot.child(c.id).remove().catch(() => {});
+        await queueRoot.child(myId).remove().catch(() => {});
+        queueRef = null;
+
+        if (!enteredRoom) {
+          enteredRoom = true;
+          if (matchRef) matchRef.off();
+          await db.ref("matches/" + myId).remove().catch(() => {});
+          enterRoom(newRoomId);
+        }
+        return true;
+      }
+      return false;
+    }
+
     async function findOrWait() {
       setErr("");
       showScreen("chat");
@@ -412,41 +475,31 @@
       msgInput.disabled = true;
       sendBtn.disabled = true;
       isSearching = true;
+      enteredRoom = false;
+
+      const queueRoot = db.ref("waiting_queue");
 
       try {
-        const queueRoot = db.ref("waiting_queue");
-        const snap = await queueRoot.once("value");
+        await queueRoot.child(myId).remove().catch(() => {});
+        matchRef = db.ref("matches/" + myId);
+        await matchRef.remove().catch(() => {});
+        matchRef.onDisconnect().remove();
 
-        let partnerId = null;
-        snap.forEach((child) => {
-          if (!partnerId && child.key !== myId && child.val()?.status === "waiting") {
-            partnerId = child.key;
+        matchRef.on("value", async (s) => {
+          if (enteredRoom || !isSearching) return;
+          const data = s.val();
+          if (!data || !data.roomId) return;
+          enteredRoom = true;
+          const targetRoom = data.roomId;
+          matchRef.off();
+          await matchRef.remove().catch(() => {});
+          if (queueRef) {
+            await queueRef.onDisconnect().cancel().catch(() => {});
+            await queueRef.remove().catch(() => {});
+            queueRef = null;
           }
+          enterRoom(targetRoom);
         });
-
-        if (partnerId) {
-          const newRoomId = "r_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
-          const claim = await queueRoot.child(partnerId).transaction((current) => {
-            if (!current || current.status !== "waiting") return;
-            return { ...current, status: "matched", roomId: newRoomId, matchedWith: myId };
-          });
-
-          if (claim.committed && claim.snapshot.val()?.matchedWith === myId) {
-            await db.ref("rooms/" + newRoomId).set({
-              users: { [myId]: true, [partnerId]: true },
-              active: true,
-              createdAt: firebase.database.ServerValue.TIMESTAMP
-            });
-            await db.ref("matches/" + partnerId).set({
-              roomId: newRoomId,
-              peer: myId,
-              ts: firebase.database.ServerValue.TIMESTAMP
-            });
-            await queueRoot.child(partnerId).remove().catch(() => {});
-            enterRoom(newRoomId);
-            return;
-          }
-        }
 
         queueRef = queueRoot.child(myId);
         await queueRef.set({
@@ -457,18 +510,19 @@
         });
         queueRef.onDisconnect().remove();
 
-        matchRef = db.ref("matches/" + myId);
-        matchRef.onDisconnect().remove();
+        await tryMatchOnce(queueRoot);
 
-        matchRef.on("value", async (s) => {
-          const data = s.val();
-          if (!data || !data.roomId || !isSearching) return;
-          const targetRoom = data.roomId;
-          await matchRef.off();
-          await matchRef.remove().catch(() => {});
-          if (queueRef) { await queueRef.remove().catch(() => {}); queueRef = null; }
-          enterRoom(targetRoom);
-        });
+        // Retry every 1.8s until matched or cancelled
+        retryTimer = setInterval(async () => {
+          if (!isSearching || enteredRoom) {
+            clearInterval(retryTimer);
+            retryTimer = null;
+            return;
+          }
+          try {
+            await tryMatchOnce(queueRoot);
+          } catch (_) {}
+        }, 1800);
       } catch (e) {
         setErr("Match error: " + (e.message || "check Firebase Rules"));
         setChip("end", "Error");
@@ -476,7 +530,12 @@
     }
 
     function enterRoom(id) {
+      if (retryTimer) {
+        clearInterval(retryTimer);
+        retryTimer = null;
+      }
       isSearching = false;
+      enteredRoom = true;
       roomId = id;
       roomRef = db.ref("rooms/" + id);
       msgRows.clear();
@@ -562,6 +621,7 @@
     });
 
     window.addEventListener("pagehide", () => {
+      if (retryTimer) clearInterval(retryTimer);
       if (db) db.ref("presence/" + myId).remove().catch(() => {});
       if (queueRef) queueRef.remove().catch(() => {});
       if (roomRef) roomRef.child("active").set(false).catch(() => {});
