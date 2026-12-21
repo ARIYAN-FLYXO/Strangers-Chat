@@ -3,198 +3,290 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f0c29" />
+  <meta name="theme-color" content="#0b0c10" />
   <link rel="manifest" href="manifest.json" />
-  <title>Stranger Chat BD</title>
+  <title>TwoStrangers — Anonymous Chat</title>
   <style>
     :root {
-      --bg1: #090915;
-      --bg2: #16112f;
-      --glass: rgba(255, 255, 255, 0.06);
-      --border: rgba(255, 255, 255, 0.12);
-      --accent: #8b5cf6;
-      --accent2: #a855f7;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --danger: #ef4444;
+      --bg: #0b0c10;
+      --panel: #12141b;
+      --panel-2: #181b24;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --ink: #eceef2;
+      --muted: #8b92a5;
+      --accent: #7c5cff;
+      --accent-ink: #ffffff;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
 
     body {
-      background: radial-gradient(circle at top right, #2e1065, var(--bg1) 50%, var(--bg2));
-      color: var(--text);
-      height: 100dvh;
       display: flex;
       justify-content: center;
-      align-items: center;
-      overflow: hidden;
+      background-image:
+        linear-gradient(to bottom, rgba(124, 92, 255, 0.06), transparent 220px);
     }
 
-    .app {
+    .shell {
       width: 100%;
-      max-width: 480px;
+      max-width: 520px;
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      background: rgba(15, 12, 30, 0.65);
-      backdrop-filter: blur(18px);
-      border-left: 1px solid var(--border);
-      border-right: 1px solid var(--border);
+      background: var(--panel);
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
     }
 
-    header {
-      padding: 14px 16px;
+    .topbar {
+      height: 58px;
+      padding: 0 16px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid var(--border);
-      background: var(--glass);
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      background: rgba(18, 20, 27, 0.92);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
 
-    .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.3px; }
-    .brand span { color: var(--accent2); }
-    .status { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .dot.live { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    .dot.wait { background: #eab308; animation: pulse 1s infinite; }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 1rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
 
-    @keyframes pulse { 50% { opacity: 0.4; } }
+    .brand-tag {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 500;
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
 
-    .chat-area {
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #5c6273;
+    }
+    .dot.live { background: var(--ok); }
+    .dot.wait { background: var(--warn); }
+
+    .feed {
       flex: 1;
       overflow-y: auto;
-      padding: 14px;
+      padding: 18px 16px 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
+      scroll-behavior: smooth;
     }
 
-    .system-msg {
+    .notice {
       align-self: center;
       font-size: 0.78rem;
       color: var(--muted);
-      background: var(--glass);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
       text-align: center;
-      max-width: 90%;
+      max-width: 92%;
     }
 
-    .msg {
-      max-width: 80%;
-      padding: 10px 14px;
-      border-radius: 16px;
-      font-size: 0.92rem;
-      line-height: 1.4;
-      word-wrap: break-word;
+    .bubble {
+      max-width: 78%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 0.93rem;
+      line-height: 1.45;
+      word-break: break-word;
+      white-space: pre-wrap;
     }
 
-    .msg.me {
+    .bubble.me {
       align-self: flex-end;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      border-bottom-right-radius: 4px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-bottom-right-radius: 3px;
     }
 
-    .msg.stranger {
+    .bubble.them {
       align-self: flex-start;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 4px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-bottom-left-radius: 3px;
     }
 
-    .typing {
-      font-size: 0.75rem;
-      color: var(--muted);
+    .typing-row {
+      min-height: 20px;
       padding: 0 16px 6px;
-      height: 18px;
+      font-size: 0.76rem;
+      color: var(--muted);
     }
 
-    .controls {
-      padding: 10px 12px;
-      border-top: 1px solid var(--border);
-      background: var(--glass);
+    .composer {
+      padding: 10px 12px 12px;
+      border-top: 1px solid var(--line);
+      background: var(--bg);
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
 
-    .input-row {
+    .input-wrap {
       display: flex;
       gap: 8px;
     }
 
-    input[type="text"] {
+    #msgInput {
       flex: 1;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 11px 14px;
-      color: var(--text);
-      font-size: 0.92rem;
+      height: 44px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 0.94rem;
       outline: none;
     }
 
-    input[type="text"]:focus { border-color: var(--accent); }
-    input[type="text"]:disabled { opacity: 0.45; }
-
-    button {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-weight: 600;
-      font-size: 0.88rem;
-      color: white;
-      cursor: pointer;
-      transition: transform 0.1s ease, opacity 0.2s;
+    #msgInput:focus {
+      border-color: var(--accent);
     }
 
-    button:active { transform: scale(0.96); }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #msgInput:disabled {
+      opacity: 0.45;
+    }
 
-    .btn-send { background: var(--accent); }
-    .action-row { display: flex; gap: 8px; }
-    .btn-start { flex: 1; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
-    .btn-leave { background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; }
-    .btn-report { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); color: var(--muted); }
+    button {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+      background: var(--panel-2);
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .send {
+      height: 44px;
+      background: var(--accent);
+      color: #fff;
+      min-width: 72px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 0.8fr;
+      gap: 8px;
+    }
+
+    .primary {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .ghost-danger {
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .ghost {
+      border-color: var(--line);
+      color: var(--muted);
+      background: var(--panel);
+    }
+
+    .debug-err {
+      font-size: 0.72rem;
+      color: #fca5a5;
+      text-align: center;
+      min-height: 14px;
+    }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header>
-      <div class="brand">Stranger<span>Chat</span></div>
-      <div class="status">
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span>TwoStrangers</span>
+        <span class="brand-tag">ANON</span>
+      </div>
+      <div class="pill">
         <span id="statusDot" class="dot"></span>
-        <span id="statusText">Offline</span>
+        <span id="statusText">Idle</span>
       </div>
     </header>
 
-    <div id="chatArea" class="chat-area">
-      <div class="system-msg">Click "Start Chat" to talk with a random stranger. No login needed.</div>
-    </div>
+    <main id="feed" class="feed">
+      <div class="notice">Tap Start to pair with someone anonymous. No account, no history.</div>
+    </main>
 
-    <div id="typingIndicator" class="typing"></div>
+    <div id="typingRow" class="typing-row"></div>
 
-    <div class="controls">
-      <div class="input-row">
-        <input id="msgInput" type="text" placeholder="Type a message..." disabled autocomplete="off" />
-        <button id="sendBtn" class="btn-send" disabled>Send</button>
+    <section class="composer">
+      <div class="input-wrap">
+        <input id="msgInput" type="text" placeholder="Write a message..." disabled autocomplete="off" />
+        <button id="sendBtn" class="send" disabled>Send</button>
       </div>
-      <div class="action-row">
-        <button id="startBtn" class="btn-start">Start Chat</button>
-        <button id="leaveBtn" class="btn-leave" disabled>Leave</button>
-        <button id="reportBtn" class="btn-report" disabled>Report</button>
+      <div class="actions">
+        <button id="startBtn" class="primary">Start</button>
+        <button id="leaveBtn" class="ghost-danger" disabled>Leave</button>
+        <button id="reportBtn" class="ghost" disabled>Report</button>
       </div>
-    </div>
+      <div id="errBox" class="debug-err"></div>
+    </section>
   </div>
 
-  <!-- Firebase SDK (v10 Compat for simple single-file usage) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
   <script>
-    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
     const firebaseConfig = {
       apiKey: "AIzaSyD0Dd0Gq6oEMg4FbC3BB7Qrv6zXqYaW6oA",
       authDomain: "strangers-chat-d4c80.firebaseapp.com",
@@ -209,8 +301,7 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    // ====== UI ELEMENTS ======
-    const chatArea = document.getElementById("chatArea");
+    const feed = document.getElementById("feed");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
     const startBtn = document.getElementById("startBtn");
@@ -218,227 +309,264 @@
     const reportBtn = document.getElementById("reportBtn");
     const statusDot = document.getElementById("statusDot");
     const statusText = document.getElementById("statusText");
-    const typingIndicator = document.getElementById("typingIndicator");
+    const typingRow = document.getElementById("typingRow");
+    const errBox = document.getElementById("errBox");
 
-    // ====== STATE ======
-    const myId = "user_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now();
-    let currentRoomId = null;
-    let queueRef = null;
+    const myId = "u_" + Math.random().toString(36).slice(2, 9) + "_" + Date.now().toString(36);
+    let roomId = null;
     let roomRef = null;
-    let typingTimeout = null;
+    let matchRef = null;
+    let queueRef = null;
+    let typingTimer = null;
+    let seenMsgKeys = new Set();
+    let isSearching = false;
 
-    // Basic word filter
     const badWords = ["gali1", "gali2"];
-    function cleanText(text) {
-      let result = text;
-      badWords.forEach((word) => {
-        const reg = new RegExp(word, "gi");
-        result = result.replace(reg, "***");
-      });
-      return result;
+    const filterMsg = (t) => badWords.reduce((acc, w) => acc.replace(new RegExp(w, "gi"), "***"), t);
+
+    function showErr(msg = "") {
+      errBox.textContent = msg;
     }
 
-    function addSystemMsg(text) {
-      const div = document.createElement("div");
-      div.className = "system-msg";
-      div.textContent = text;
-      chatArea.appendChild(div);
-      chatArea.scrollTop = chatArea.scrollHeight;
+    function setStatus(mode, label) {
+      statusDot.className = "dot " + (mode || "");
+      statusText.textContent = label;
     }
 
-    function addChatMsg(text, isMe) {
-      const div = document.createElement("div");
-      div.className = "msg " + (isMe ? "me" : "stranger");
-      div.textContent = text;
-      chatArea.appendChild(div);
-      chatArea.scrollTop = chatArea.scrollHeight;
+    function addNotice(text) {
+      const el = document.createElement("div");
+      el.className = "notice";
+      el.textContent = text;
+      feed.appendChild(el);
+      feed.scrollTop = feed.scrollHeight;
     }
 
-    function setStatus(state, text) {
-      statusDot.className = "dot " + state;
-      statusText.textContent = text;
+    function addBubble(text, mine) {
+      const el = document.createElement("div");
+      el.className = "bubble " + (mine ? "me" : "them");
+      el.textContent = text;
+      feed.appendChild(el);
+      feed.scrollTop = feed.scrollHeight;
     }
 
-    function resetUI() {
-      msgInput.disabled = true;
-      sendBtn.disabled = true;
-      leaveBtn.disabled = true;
-      reportBtn.disabled = true;
-      startBtn.disabled = false;
-      startBtn.textContent = "Start Chat";
-      typingIndicator.textContent = "";
+    function setControls({ chat, searching }) {
+      msgInput.disabled = !chat;
+      sendBtn.disabled = !chat;
+      leaveBtn.disabled = !(chat || searching);
+      reportBtn.disabled = !chat;
+      startBtn.disabled = searching;
+      startBtn.textContent = chat ? "Next" : "Start";
+      if (!chat) typingRow.textContent = "";
     }
 
-    // ====== MATCHMAKING ======
-    async function startSearch() {
-      await cleanup();
-      chatArea.innerHTML = "";
-      addSystemMsg("Searching for a stranger...");
-      setStatus("wait", "Searching...");
-      startBtn.disabled = true;
-      leaveBtn.disabled = false;
-
-      const waitingListRef = db.ref("waiting_queue");
-
-      const snap = await waitingListRef.limitToFirst(1).once("value");
-      let matchedUser = null;
-
-      snap.forEach((child) => {
-        if (child.key !== myId) {
-          matchedUser = child.key;
-        }
-      });
-
-      if (matchedUser) {
-        const roomId = "room_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        await waitingListRef.child(matchedUser).remove();
-
-        await db.ref("rooms/" + roomId).set({
-          users: { [myId]: true, [matchedUser]: true },
-          active: true,
-          createdAt: firebase.database.ServerValue.TIMESTAMP
-        });
-
-        await db.ref("matches/" + matchedUser).set(roomId);
-        joinRoom(roomId);
-      } else {
-        queueRef = waitingListRef.child(myId);
-        await queueRef.set({ joinedAt: firebase.database.ServerValue.TIMESTAMP });
-        queueRef.onDisconnect().remove();
-
-        const myMatchRef = db.ref("matches/" + myId);
-        myMatchRef.onDisconnect().remove();
-
-        myMatchRef.on("value", (snapshot) => {
-          const roomId = snapshot.val();
-          if (roomId) {
-            myMatchRef.off();
-            myMatchRef.remove();
-            if (queueRef) queueRef.remove();
-            joinRoom(roomId);
-          }
-        });
-      }
-    }
-
-    function joinRoom(roomId) {
-      currentRoomId = roomId;
-      roomRef = db.ref("rooms/" + roomId);
-
-      setStatus("live", "Connected");
-      addSystemMsg("You are now chatting with a stranger! Say hi.");
-      msgInput.disabled = false;
-      sendBtn.disabled = false;
-      leaveBtn.disabled = false;
-      reportBtn.disabled = false;
-      startBtn.disabled = false;
-      startBtn.textContent = "Next";
-
-      roomRef.child("active").onDisconnect().set(false);
-
-      roomRef.child("messages").on("child_added", (snap) => {
-        const msg = snap.val();
-        if (!msg) return;
-        addChatMsg(msg.text, msg.sender === myId);
-      });
-
-      roomRef.child("typing").on("value", (snap) => {
-        const typingMap = snap.val() || {};
-        const strangerTyping = Object.keys(typingMap).some(
-          (id) => id !== myId && typingMap[id] === true
-        );
-        typingIndicator.textContent = strangerTyping ? "Stranger is typing..." : "";
-      });
-
-      roomRef.child("active").on("value", (snap) => {
-        if (snap.val() === false && currentRoomId === roomId) {
-          addSystemMsg("Stranger has left the chat.");
-          setStatus("", "Disconnected");
-          cleanupListenersOnly();
-          resetUI();
-        }
-      });
-    }
-
-    async function sendMessage() {
-      const raw = msgInput.value.trim();
-      if (!raw || !currentRoomId) return;
-      msgInput.value = "";
-      roomRef.child("typing/" + myId).set(false);
-
-      await roomRef.child("messages").push({
-        sender: myId,
-        text: cleanText(raw),
-        ts: firebase.database.ServerValue.TIMESTAMP
-      });
-    }
-
-    async function cleanupListenersOnly() {
+    async function detachRoom() {
       if (roomRef) {
         roomRef.child("messages").off();
         roomRef.child("typing").off();
         roomRef.child("active").off();
       }
-      db.ref("matches/" + myId).off();
+      if (matchRef) {
+        matchRef.off();
+      }
+      seenMsgKeys.clear();
     }
 
-    async function cleanup() {
-      await cleanupListenersOnly();
+    async function cleanupAll(markInactive = true) {
+      isSearching = false;
+      await detachRoom();
+
       if (queueRef) {
-        await queueRef.remove();
+        await queueRef.onDisconnect().cancel().catch(() => {});
+        await queueRef.remove().catch(() => {});
         queueRef = null;
       }
-      await db.ref("matches/" + myId).remove();
 
-      if (roomRef) {
-        await roomRef.child("active").set(false);
-        await roomRef.child("typing/" + myId).set(false);
-        roomRef = null;
+      if (matchRef) {
+        await matchRef.onDisconnect().cancel().catch(() => {});
+        await matchRef.remove().catch(() => {});
+        matchRef = null;
       }
-      currentRoomId = null;
+
+      if (roomRef && markInactive) {
+        await roomRef.child("typing/" + myId).set(false).catch(() => {});
+        await roomRef.child("active").set(false).catch(() => {});
+      }
+      roomRef = null;
+      roomId = null;
     }
 
-    // ====== EVENTS ======
-    startBtn.addEventListener("click", () => {
-      startSearch();
-    });
+    async function findOrWait() {
+      showErr("");
+      await cleanupAll(true);
+
+      feed.innerHTML = "";
+      addNotice("Looking for someone...");
+      setStatus("wait", "Searching");
+      isSearching = true;
+      setControls({ chat: false, searching: true });
+
+      const queueRoot = db.ref("waiting_queue");
+      const snap = await queueRoot.orderByChild("joinedAt").limitToFirst(5).once("value");
+
+      let partnerId = null;
+      snap.forEach((child) => {
+        if (!partnerId && child.key !== myId && child.val()?.status === "waiting") {
+          partnerId = child.key;
+        }
+      });
+
+      if (partnerId) {
+        const newRoomId = "r_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+
+        // Claim partner atomically via transaction
+        const claim = await queueRoot.child(partnerId).transaction((current) => {
+          if (!current || current.status !== "waiting") return;
+          return { ...current, status: "matched", roomId: newRoomId, matchedWith: myId };
+        });
+
+        if (claim.committed && claim.snapshot.val()?.matchedWith === myId) {
+          await db.ref("rooms/" + newRoomId).set({
+            users: { [myId]: true, [partnerId]: true },
+            active: true,
+            createdAt: firebase.database.ServerValue.TIMESTAMP
+          });
+
+          await db.ref("matches/" + partnerId).set({
+            roomId: newRoomId,
+            peer: myId,
+            ts: firebase.database.ServerValue.TIMESTAMP
+          });
+
+          await queueRoot.child(partnerId).remove().catch(() => {});
+          enterRoom(newRoomId);
+          return;
+        }
+      }
+
+      // Otherwise enter queue and listen for match
+      queueRef = queueRoot.child(myId);
+      await queueRef.set({
+        status: "waiting",
+        joinedAt: firebase.database.ServerValue.TIMESTAMP
+      });
+      queueRef.onDisconnect().remove();
+
+      matchRef = db.ref("matches/" + myId);
+      matchRef.onDisconnect().remove();
+
+      matchRef.on("value", async (s) => {
+        const data = s.val();
+        if (!data || !data.roomId || !isSearching) return;
+        const targetRoom = data.roomId;
+        await matchRef.off();
+        await matchRef.remove().catch(() => {});
+        if (queueRef) {
+          await queueRef.remove().catch(() => {});
+          queueRef = null;
+        }
+        enterRoom(targetRoom);
+      });
+    }
+
+    function enterRoom(id) {
+      isSearching = false;
+      roomId = id;
+      roomRef = db.ref("rooms/" + id);
+      seenMsgKeys.clear();
+
+      setStatus("live", "Connected");
+      addNotice("Connected. Say hello.");
+      setControls({ chat: true, searching: false });
+
+      roomRef.child("active").onDisconnect().set(false);
+
+      roomRef.child("messages").on("child_added", (s) => {
+        if (seenMsgKeys.has(s.key)) return;
+        seenMsgKeys.add(s.key);
+        const m = s.val();
+        if (!m || typeof m.text !== "string") return;
+        addBubble(m.text, m.sender === myId);
+      });
+
+      roomRef.child("typing").on("value", (s) => {
+        const map = s.val() || {};
+        const someoneTyping = Object.entries(map).some(([uid, v]) => uid !== myId && v === true);
+        typingRow.textContent = someoneTyping ? "Typing..." : "";
+      });
+
+      roomRef.child("active").on("value", async (s) => {
+        if (s.val() === false && roomId === id) {
+          addNotice("The other person disconnected.");
+          setStatus("", "Ended");
+          await detachRoom();
+          roomRef = null;
+          roomId = null;
+          setControls({ chat: false, searching: false });
+        }
+      });
+    }
+
+    async function sendMsg() {
+      const text = msgInput.value.trim();
+      if (!text || !roomRef || !roomId) return;
+
+      msgInput.value = "";
+      roomRef.child("typing/" + myId).set(false).catch(() => {});
+
+      try {
+        await roomRef.child("messages").push({
+          sender: myId,
+          text: filterMsg(text),
+          ts: firebase.database.ServerValue.TIMESTAMP
+        });
+        showErr("");
+      } catch (e) {
+        showErr("Send failed: " + (e.message || "check Firebase Rules"));
+      }
+    }
+
+    startBtn.addEventListener("click", findOrWait);
 
     leaveBtn.addEventListener("click", async () => {
-      await cleanup();
-      addSystemMsg("You left the chat.");
-      setStatus("", "Offline");
-      resetUI();
+      await cleanupAll(true);
+      addNotice("You left.");
+      setStatus("", "Idle");
+      setControls({ chat: false, searching: false });
     });
 
     reportBtn.addEventListener("click", async () => {
-      if (!currentRoomId) return;
+      if (!roomId) return;
       await db.ref("reports").push({
-        roomId: currentRoomId,
-        reportedBy: myId,
+        roomId,
+        by: myId,
         ts: firebase.database.ServerValue.TIMESTAMP
-      });
-      await cleanup();
-      addSystemMsg("User reported. Chat ended.");
-      setStatus("", "Offline");
-      resetUI();
+      }).catch(() => {});
+      await cleanupAll(true);
+      addNotice("Reported and closed.");
+      setStatus("", "Idle");
+      setControls({ chat: false, searching: false });
     });
 
-    sendBtn.addEventListener("click", sendMessage);
+    sendBtn.addEventListener("click", sendMsg);
     msgInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") sendMessage();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        sendMsg();
+      }
     });
 
     msgInput.addEventListener("input", () => {
       if (!roomRef) return;
-      roomRef.child("typing/" + myId).set(true);
-      clearTimeout(typingTimeout);
-      typingTimeout = setTimeout(() => {
-        if (roomRef) roomRef.child("typing/" + myId).set(false);
-      }, 1200);
+      roomRef.child("typing/" + myId).set(true).catch(() => {});
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => {
+        if (roomRef) roomRef.child("typing/" + myId).set(false).catch(() => {});
+      }, 1100);
     });
 
-    window.addEventListener("beforeunload", () => {
-      cleanup();
+    window.addEventListener("pagehide", () => {
+      if (queueRef) queueRef.remove().catch(() => {});
+      if (roomRef) roomRef.child("active").set(false).catch(() => {});
     });
 
     if ("serviceWorker" in navigator) {
