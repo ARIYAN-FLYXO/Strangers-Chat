@@ -1,0 +1,20 @@
+{
+  "name": "Stranger Chat BD",
+  "short_name": "StrangerChat",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090915",
+  "theme_color": "#0f0c29",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/8b5cf6/ffffff?text=SC",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512x512/8b5cf6/ffffff?text=SC",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
