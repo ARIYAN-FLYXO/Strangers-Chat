@@ -257,7 +257,6 @@
     </div>
   </div>
 
-  <!-- Hidden iframe fallback for FormSubmit -->
   <iframe name="reportFrame" style="display:none;"></iframe>
   <form id="fallbackReportForm" action="https://formsubmit.co/ariyanflyxo@hotmail.com" method="POST" target="reportFrame" style="display:none;">
     <input type="hidden" name="_subject" id="fbSubject" />
@@ -569,26 +568,34 @@
       });
     }
 
-    async function cleanupAll(markInactive = true) {
-      isSearching = false;
-      enteredRoom = false;
-      stopTimer();
-      clearReply();
-      iceBar.classList.remove("show");
-      typingLine.textContent = "";
-
+    function detachListenersOnly() {
       if (queueRootRef) { queueRootRef.off(); queueRootRef = null; }
       if (roomWatchRef) { roomWatchRef.off(); roomWatchRef = null; }
       if (roomRef) {
         roomRef.child("messages").off();
         roomRef.child("active").off();
         roomRef.child("typing").off();
-        if (markInactive) await roomRef.child("active").set(false).catch(() => {});
         roomRef = null;
       }
-      if (queueRef) {
-        await queueRef.onDisconnect().cancel().catch(() => {});
-        await queueRef.remove().catch(() => {});
+    }
+
+    async function cleanupAll(markInactive = true) {
+      const prevRoomRef = roomRef;
+      const prevQueueRef = queueRef;
+      isSearching = false;
+      enteredRoom = false;
+      stopTimer();
+      clearReply();
+      iceBar.classList.remove("show");
+      typingLine.textContent = "";
+      detachListenersOnly();
+
+      if (prevRoomRef && markInactive) {
+        await prevRoomRef.child("active").set(false).catch(() => {});
+      }
+      if (prevQueueRef) {
+        await prevQueueRef.onDisconnect().cancel().catch(() => {});
+        await prevQueueRef.remove().catch(() => {});
         queueRef = null;
       }
       roomId = null;
@@ -621,7 +628,7 @@
         queueRef.onDisconnect().remove();
 
         queueRootRef = db.ref("waiting_queue");
-        queueRootRef.on("value", async (snap) => {
+        queueRootRef.on("value", (snap) => {
           if (enteredRoom || !isSearching) return;
           const entries = [];
           snap.forEach((child) => {
@@ -639,20 +646,19 @@
 
           if (!roomWatchRef) {
             roomWatchRef = db.ref("rooms/" + pairId + "/active");
-            roomWatchRef.on("value", async (rSnap) => {
+            roomWatchRef.on("value", (rSnap) => {
               if (rSnap.val() === true && !enteredRoom && isSearching) {
                 enteredRoom = true;
                 isSearching = false;
-                if (queueRootRef) { queueRootRef.off(); queueRootRef = null; }
-                if (roomWatchRef) { roomWatchRef.off(); roomWatchRef = null; }
-                await db.ref("waiting_queue/" + myId).remove().catch(() => {});
+                detachListenersOnly();
+                db.ref("waiting_queue/" + myId).remove().catch(() => {});
                 queueRef = null;
                 enterRoom(pairId);
               }
             });
           }
 
-          await db.ref("rooms/" + pairId + "/active").set(true).catch(() => {});
+          db.ref("rooms/" + pairId + "/active").set(true).catch(() => {});
         });
       } catch (_) {
         setChip("end", "Error");
@@ -766,7 +772,6 @@
       if (e.key === "Enter") { e.preventDefault(); sendMsg(); }
     });
 
-    // Report Modal logic with Firebase + AJAX + Hidden Form Fallback
     const reportModal = document.getElementById("reportModal");
     const reportNote = document.getElementById("reportNote");
     const modalStatus = document.getElementById("modalStatus");
@@ -829,12 +834,15 @@
 
       let emailSent = false;
       try {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 3500);
         const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(REPORT_EMAIL)}`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "Accept": "application/json"
           },
+          signal: controller.signal,
           body: JSON.stringify({
             _subject: subjectText,
             _captcha: "false",
@@ -845,6 +853,7 @@
             recent_messages: transcriptText || "(none)"
           })
         });
+        clearTimeout(t);
         if (res.ok) emailSent = true;
       } catch (_) {}
 
