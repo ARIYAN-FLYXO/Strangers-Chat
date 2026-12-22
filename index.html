@@ -70,7 +70,6 @@
     .chat-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .chat-title { font-weight: 700; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .chat-sub { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-
     .head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .status-banner { text-align: center; padding: 10px 12px 4px; flex-shrink: 0; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
@@ -84,20 +83,28 @@
     .ice-chip { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); border-radius: 999px; padding: 6px 11px; font-size: 0.76rem; white-space: nowrap; cursor: pointer; }
     .ice-chip:active { border-color: var(--green); }
 
-    .messages { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .messages { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
     .sys-note { text-align: center; font-size: 0.84rem; color: var(--muted); margin: 6px 0; }
     .sys-note.left { color: #f87171; font-weight: 600; }
 
-    .msg-wrap { display: flex; flex-direction: column; max-width: 78%; }
+    .msg-wrap { display: flex; flex-direction: column; max-width: 82%; gap: 3px; }
     .msg-wrap.me { align-self: flex-end; align-items: flex-end; }
     .msg-wrap.them { align-self: flex-start; align-items: flex-start; }
+
+    .quote-box { font-size: 0.75rem; color: var(--muted); background: rgba(255,255,255,0.05); border-left: 2px solid var(--green); padding: 4px 8px; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .bubble { padding: 10px 14px; border-radius: 18px; font-size: 0.95rem; line-height: 1.4; word-break: break-word; cursor: pointer; }
     .msg-wrap.me .bubble { background: var(--green); color: #05160e; font-weight: 500; border-bottom-right-radius: 5px; }
     .msg-wrap.them .bubble { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
-    .meta { font-size: 0.72rem; color: var(--muted); margin-top: 3px; padding: 0 4px; }
+
+    .msg-actions { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); padding: 0 4px; }
+    .react-btn { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.78rem; padding: 0 2px; }
+    .react-badge { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; font-size: 0.74rem; }
 
     .typing-line { font-size: 0.78rem; color: var(--muted); padding: 0 14px 4px; min-height: 18px; flex-shrink: 0; }
+
+    .reply-bar { display: none; align-items: center; justify-content: space-between; padding: 6px 14px; background: var(--surface); border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); flex-shrink: 0; }
+    .reply-bar.show { display: flex; }
 
     .chat-over-card { margin: 8px 0; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
     .over-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -118,6 +125,7 @@
     .reason-btn { padding: 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 0.84rem; cursor: pointer; }
     .reason-btn.active { border-color: var(--coral); background: #2c1414; color: #fca5a5; }
     .modal-card textarea { width: 100%; min-height: 76px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); padding: 10px; font-size: 0.88rem; outline: none; resize: vertical; }
+    .modal-status { font-size: 0.78rem; color: #fde047; min-height: 16px; }
 
     .toast { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); padding: 8px 14px; border-radius: 999px; font-size: 0.8rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60; }
     .toast.show { opacity: 1; }
@@ -217,6 +225,11 @@
 
       <div id="typingLine" class="typing-line"></div>
 
+      <div id="replyBar" class="reply-bar">
+        <span id="replyPreview" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Replying...</span>
+        <button id="cancelReplyBtn" class="icon-btn" type="button">✕</button>
+      </div>
+
       <div class="composer">
         <button id="nextBtn" class="next-btn" type="button">Next</button>
         <input id="msgInput" class="input-box" type="text" placeholder="Type a message" disabled autocomplete="off" />
@@ -225,6 +238,7 @@
     </section>
   </div>
 
+  <!-- Report Modal -->
   <div id="reportModal" class="modal-backdrop">
     <div class="modal-card">
       <div style="font-weight:700;font-size:1rem;">Report stranger</div>
@@ -235,12 +249,25 @@
         <button class="reason-btn" data-reason="Scam / Links" type="button">Scam / Links</button>
       </div>
       <textarea id="reportNote" placeholder="Optional details..."></textarea>
+      <div id="modalStatus" class="modal-status"></div>
       <div class="over-grid">
         <button id="cancelReportBtn" class="over-btn" type="button">Cancel</button>
         <button id="submitReportBtn" class="over-btn primary" type="button" style="background:var(--coral);color:#fff;">Send report</button>
       </div>
     </div>
   </div>
+
+  <!-- Hidden iframe fallback for FormSubmit -->
+  <iframe name="reportFrame" style="display:none;"></iframe>
+  <form id="fallbackReportForm" action="https://formsubmit.co/ariyanflyxo@hotmail.com" method="POST" target="reportFrame" style="display:none;">
+    <input type="hidden" name="_subject" id="fbSubject" />
+    <input type="hidden" name="_captcha" value="false" />
+    <input type="hidden" name="room_id" id="fbRoom" />
+    <input type="hidden" name="reported_by" id="fbBy" />
+    <input type="hidden" name="reason" id="fbReason" />
+    <input type="hidden" name="note" id="fbNote" />
+    <input type="hidden" name="recent_messages" id="fbTranscript" />
+  </form>
 
   <div id="toast" class="toast"></div>
 
@@ -283,7 +310,7 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
     }
 
     let soundEnabled = true;
@@ -365,6 +392,8 @@
     const typingLine = document.getElementById("typingLine");
     const iceBar = document.getElementById("iceBar");
     const timerChip = document.getElementById("timerChip");
+    const replyBar = document.getElementById("replyBar");
+    const replyPreview = document.getElementById("replyPreview");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
     const nextBtn = document.getElementById("nextBtn");
@@ -377,24 +406,33 @@
     let queueRootRef = null;
     let roomWatchRef = null;
     let chatTimerInterval = null;
+    let chatStartTime = 0;
     let typingTimeout = null;
     let enteredRoom = false;
     let isSearching = false;
     let msgRows = new Map();
     let recentTranscript = [];
+    let activeReply = null;
+    let linkWarnedOnce = false;
 
     function setChip(type, text) {
       statusChip.className = "status-chip " + type;
       statusChip.textContent = text;
     }
 
+    function clearReply() {
+      activeReply = null;
+      replyBar.classList.remove("show");
+    }
+    document.getElementById("cancelReplyBtn").addEventListener("click", clearReply);
+
     function startTimer() {
       stopTimer();
-      const start = Date.now();
+      chatStartTime = Date.now();
       timerChip.style.display = "inline-block";
       timerChip.textContent = "00:00";
       chatTimerInterval = setInterval(() => {
-        const sec = Math.floor((Date.now() - start) / 1000);
+        const sec = Math.floor((Date.now() - chatStartTime) / 1000);
         const m = String(Math.floor(sec / 60)).padStart(2, "0");
         const s = String(sec % 60).padStart(2, "0");
         timerChip.textContent = m + ":" + s;
@@ -417,11 +455,22 @@
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    function addMsg(key, text, mine, seen) {
+    function addMsg(key, m, mine) {
+      const text = m.text;
+      const seen = !!m.seen;
+      const reaction = m.reaction || "";
       let wrap = msgRows.get(key);
       if (!wrap) {
         wrap = document.createElement("div");
         wrap.className = "msg-wrap " + (mine ? "me" : "them");
+
+        if (m.replyTo) {
+          const q = document.createElement("div");
+          q.className = "quote-box";
+          q.textContent = "↩ " + m.replyTo;
+          wrap.appendChild(q);
+        }
+
         const bubble = document.createElement("div");
         bubble.className = "bubble";
         bubble.textContent = text;
@@ -429,29 +478,76 @@
         bubble.addEventListener("click", () => {
           navigator.clipboard?.writeText(text).then(() => showToast("Copied")).catch(() => {});
         });
-        const meta = document.createElement("div");
-        meta.className = "meta";
-        meta.textContent = mine ? (seen ? "Seen" : "Sent") : "";
+
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+
+        const replyBtn = document.createElement("button");
+        replyBtn.type = "button";
+        replyBtn.className = "react-btn";
+        replyBtn.textContent = "Reply";
+        replyBtn.addEventListener("click", () => {
+          activeReply = text.slice(0, 80);
+          replyPreview.textContent = "Replying to: " + activeReply;
+          replyBar.classList.add("show");
+          msgInput.focus();
+        });
+
+        const likeBtn = document.createElement("button");
+        likeBtn.type = "button";
+        likeBtn.className = "react-btn";
+        likeBtn.textContent = "❤️";
+        likeBtn.addEventListener("click", () => {
+          if (!roomRef) return;
+          const nextR = reaction === "❤️" ? "" : "❤️";
+          roomRef.child("messages/" + key + "/reaction").set(nextR).catch(() => {});
+        });
+
+        const metaEl = document.createElement("span");
+        metaEl.className = "meta-text";
+        metaEl.textContent = mine ? (seen ? "Seen" : "Sent") : "";
+
+        const badgeEl = document.createElement("span");
+        badgeEl.className = "react-badge";
+        badgeEl.style.display = reaction ? "inline-block" : "none";
+        badgeEl.textContent = reaction;
+
+        actions.appendChild(replyBtn);
+        actions.appendChild(likeBtn);
+        actions.appendChild(badgeEl);
+        actions.appendChild(metaEl);
+
         wrap.appendChild(bubble);
-        wrap.appendChild(meta);
+        wrap.appendChild(actions);
         messagesEl.appendChild(wrap);
         msgRows.set(key, wrap);
         recentTranscript.push((mine ? "You: " : "Stranger: ") + text);
         if (!mine) playChime();
-      } else if (mine && seen) {
-        wrap.querySelector(".meta").textContent = "Seen";
+      } else {
+        const metaEl = wrap.querySelector(".meta-text");
+        const badgeEl = wrap.querySelector(".react-badge");
+        if (mine && seen && metaEl) metaEl.textContent = "Seen";
+        if (badgeEl) {
+          badgeEl.textContent = reaction;
+          badgeEl.style.display = reaction ? "inline-block" : "none";
+        }
       }
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
     function renderChatOver() {
+      const durationSec = chatStartTime ? Math.max(1, Math.floor((Date.now() - chatStartTime) / 1000)) : 0;
+      const msgCount = recentTranscript.length;
       stopTimer();
+      clearReply();
       iceBar.classList.remove("show");
       typingLine.textContent = "";
+
       const card = document.createElement("div");
       card.className = "chat-over-card";
       card.innerHTML = `
         <div style="font-weight:700;">Chat over. Talk to someone new?</div>
+        <div style="font-size:0.78rem;color:var(--muted);">${msgCount} messages · ${durationSec}s</div>
         <div class="over-grid">
           <button id="overHome" class="over-btn" type="button">Home</button>
           <button id="overNew" class="over-btn primary" type="button">New chat</button>
@@ -477,6 +573,7 @@
       isSearching = false;
       enteredRoom = false;
       stopTimer();
+      clearReply();
       iceBar.classList.remove("show");
       typingLine.textContent = "";
 
@@ -509,6 +606,7 @@
 
       await cleanupAll(true);
       recentTranscript = [];
+      linkWarnedOnce = false;
       messagesEl.innerHTML = "";
       addSys("Looking for a stranger...");
       setChip("wait", "Searching");
@@ -587,7 +685,7 @@
         const m = s.val();
         if (!m || typeof m.text !== "string") return;
         const mine = m.sender === myId;
-        addMsg(s.key, m.text, mine, !!m.seen);
+        addMsg(s.key, m, mine);
         if (!mine && !m.seen) {
           roomRef.child("messages/" + s.key + "/seen").set(true).catch(() => {});
         }
@@ -595,8 +693,8 @@
 
       roomRef.child("messages").on("child_changed", (s) => {
         const m = s.val();
-        if (!m || m.sender !== myId) return;
-        addMsg(s.key, m.text, true, !!m.seen);
+        if (!m || typeof m.text !== "string") return;
+        addMsg(s.key, m, m.sender === myId);
       });
 
       roomRef.child("active").on("value", async (s) => {
@@ -613,11 +711,19 @@
 
     async function sendText(text) {
       if (!text || !roomRef || !roomId) return;
+      if (!linkWarnedOnce && /(https?:\/\/|t\.me\/|wa\.me\/|\b\d{10,13}\b)/i.test(text)) {
+        linkWarnedOnce = true;
+        showToast("Avoid sharing links or phone numbers");
+      }
+      const replySnapshot = activeReply;
+      clearReply();
       try {
         await roomRef.child("typing/" + myId).set(false).catch(() => {});
         await roomRef.child("messages").push({
           sender: myId,
           text,
+          replyTo: replySnapshot || "",
+          reaction: "",
           seen: false,
           ts: firebase.database.ServerValue.TIMESTAMP
         });
@@ -660,17 +766,22 @@
       if (e.key === "Enter") { e.preventDefault(); sendMsg(); }
     });
 
+    // Report Modal logic with Firebase + AJAX + Hidden Form Fallback
     const reportModal = document.getElementById("reportModal");
     const reportNote = document.getElementById("reportNote");
+    const modalStatus = document.getElementById("modalStatus");
+    const submitReportBtn = document.getElementById("submitReportBtn");
     let selectedReason = "Spam";
+    let submittingReport = false;
 
     reportBtn.addEventListener("click", () => {
       if (!roomId) { showToast("Not in a chat"); return; }
+      modalStatus.textContent = "";
       reportModal.classList.add("open");
     });
 
     document.getElementById("cancelReportBtn").addEventListener("click", () => {
-      reportModal.classList.remove("open");
+      if (!submittingReport) reportModal.classList.remove("open");
     });
 
     document.querySelectorAll(".reason-btn").forEach((btn) => {
@@ -681,16 +792,34 @@
       });
     });
 
-    document.getElementById("submitReportBtn").addEventListener("click", async () => {
+    function sendFallbackForm(subject, room, by, reason, note, transcript) {
+      document.getElementById("fbSubject").value = subject;
+      document.getElementById("fbRoom").value = room || "";
+      document.getElementById("fbBy").value = by;
+      document.getElementById("fbReason").value = reason;
+      document.getElementById("fbNote").value = note || "(none)";
+      document.getElementById("fbTranscript").value = transcript || "(none)";
+      document.getElementById("fallbackReportForm").submit();
+    }
+
+    submitReportBtn.addEventListener("click", async () => {
+      if (submittingReport) return;
+      submittingReport = true;
+      submitReportBtn.disabled = true;
+      modalStatus.textContent = "Sending report...";
+
       const currentRoom = roomId;
       const noteText = reportNote.value.trim();
       const transcriptText = recentTranscript.slice(-15).join("\n");
+      const subjectText = `TwoStrangers Report: ${selectedReason}`;
+
       const payload = {
         roomId: currentRoom,
         by: myId,
         reason: selectedReason,
         note: noteText,
         transcript: transcriptText,
+        emailTarget: REPORT_EMAIL,
         ts: firebase.database.ServerValue.TIMESTAMP
       };
 
@@ -698,15 +827,17 @@
         await db.ref("reports").push(payload).catch(() => {});
       }
 
+      let emailSent = false;
       try {
-        await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(REPORT_EMAIL)}`, {
+        const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(REPORT_EMAIL)}`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "Accept": "application/json"
           },
           body: JSON.stringify({
-            _subject: `TwoStrangers Report: ${selectedReason}`,
+            _subject: subjectText,
+            _captcha: "false",
             room_id: currentRoom,
             reported_by: myId,
             reason: selectedReason,
@@ -714,17 +845,26 @@
             recent_messages: transcriptText || "(none)"
           })
         });
+        if (res.ok) emailSent = true;
       } catch (_) {}
 
+      if (!emailSent) {
+        sendFallbackForm(subjectText, currentRoom, myId, selectedReason, noteText, transcriptText);
+      }
+
       reportNote.value = "";
+      modalStatus.textContent = "";
+      submitReportBtn.disabled = false;
+      submittingReport = false;
       reportModal.classList.remove("open");
+
       await cleanupAll(true);
       setChip("end", "Reported");
       addSys("Report sent. Chat ended.", true);
       msgInput.disabled = true;
       sendBtn.disabled = true;
       renderChatOver();
-      showToast("Report sent");
+      showToast(emailSent ? "Report sent to email" : "Report submitted (check spam/activate)");
     });
 
     window.addEventListener("pagehide", () => {
