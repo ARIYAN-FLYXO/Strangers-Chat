@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090f0c" />
-  <link rel="manifest" href="manifest.json" />
   <title>Two Strangers</title>
   <style>
     :root {
@@ -210,6 +209,13 @@
       measurementId: "G-T108B8NC7F"
     };
 
+    // Unregister stale service worker so old index.html never sticks
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister().catch(() => {}));
+      }).catch(() => {});
+    }
+
     const screens = {
       landing: document.getElementById("screenLanding"),
       setup: document.getElementById("screenSetup"),
@@ -293,6 +299,7 @@
     let roomRef = null;
     let queueRef = null;
     let queueRootRef = null;
+    let roomWatchRef = null;
     let enteredRoom = false;
     let isSearching = false;
     let msgRows = new Map();
@@ -365,6 +372,10 @@
         queueRootRef.off();
         queueRootRef = null;
       }
+      if (roomWatchRef) {
+        roomWatchRef.off();
+        roomWatchRef = null;
+      }
       if (roomRef) {
         roomRef.child("messages").off();
         roomRef.child("active").off();
@@ -386,27 +397,6 @@
       await cleanupAll(true);
       showScreen("landing");
     });
-
-    async function pairWith(partnerId) {
-      if (enteredRoom || !isSearching || !db) return;
-      const pairId = "room_" + [myId, partnerId].sort().join("__");
-      enteredRoom = true;
-      isSearching = false;
-      if (queueRootRef) {
-        queueRootRef.off();
-        queueRootRef = null;
-      }
-
-      try {
-        await db.ref("rooms/" + pairId + "/active").set(true);
-        await db.ref("waiting_queue/" + myId).remove().catch(() => {});
-        await db.ref("waiting_queue/" + partnerId).remove().catch(() => {});
-        enterRoom(pairId);
-      } catch (e) {
-        enteredRoom = false;
-        setErr("Pair error: " + e.message);
-      }
-    }
 
     async function findOrWait() {
       setErr("");
@@ -445,16 +435,41 @@
               entries.push({ id: child.key, joinedAt: v.joinedAt || 0 });
             }
           });
+
           if (entries.length < 2) {
             setErr("Queue count: " + entries.length + " (waiting for peer)");
             return;
           }
+
           entries.sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
           const myIndex = entries.findIndex((x) => x.id === myId);
           if (myIndex === -1) return;
+
           const partner = myIndex === 0 ? entries[1] : entries[0];
-          setErr("");
-          await pairWith(partner.id);
+          const pairId = "room_" + [myId, partner.id].sort().join("__");
+
+          // Both users watch the same room path; first creates active:true
+          if (!roomWatchRef) {
+            roomWatchRef = db.ref("rooms/" + pairId + "/active");
+            roomWatchRef.on("value", async (rSnap) => {
+              if (rSnap.val() === true && !enteredRoom && isSearching) {
+                enteredRoom = true;
+                isSearching = false;
+                if (queueRootRef) { queueRootRef.off(); queueRootRef = null; }
+                if (roomWatchRef) { roomWatchRef.off(); roomWatchRef = null; }
+                await db.ref("waiting_queue/" + myId).remove().catch(() => {});
+                queueRef = null;
+                enterRoom(pairId);
+              }
+            });
+          }
+
+          try {
+            await db.ref("rooms/" + pairId + "/active").set(true);
+            setErr("");
+          } catch (e) {
+            setErr("Room error: " + e.message);
+          }
         }, (err) => {
           setErr("Queue error: " + err.message);
         });
@@ -552,10 +567,6 @@
       if (queueRef) queueRef.remove().catch(() => {});
       if (roomRef) roomRef.child("active").set(false).catch(() => {});
     });
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
-    }
   </script>
 </body>
 </html>
