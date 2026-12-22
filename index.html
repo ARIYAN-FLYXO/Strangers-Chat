@@ -100,7 +100,7 @@
     .input-box:focus { border-color: var(--green); }
     .send-circle { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--green); color: #05160e; font-weight: 800; font-size: 1rem; cursor: pointer; flex-shrink: 0; }
     .send-circle:disabled, .input-box:disabled { opacity: 0.45; }
-    .err-line { font-size: 0.75rem; color: #fca5a5; text-align: center; padding: 0 12px 6px; min-height: 18px; }
+    .err-line { font-size: 0.72rem; color: #fca5a5; text-align: center; padding: 0 12px 6px; min-height: 18px; }
   </style>
 </head>
 <body>
@@ -225,19 +225,15 @@
     document.getElementById("openSetupBtn").addEventListener("click", () => showScreen("setup"));
     document.getElementById("backHomeBtn").addEventListener("click", () => showScreen("landing"));
 
-    window.addEventListener("error", (ev) => {
-      if (landingErr) landingErr.textContent = "Error: " + (ev.message || "script error");
-    });
-
     let db = null;
     try {
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       db = firebase.database();
     } catch (e) {
-      landingErr.textContent = "Firebase init error: " + e.message;
+      landingErr.textContent = "DB init: " + e.message;
     }
 
-    const myId = "u_" + Math.random().toString(36).slice(2, 9) + "_" + Date.now().toString(36);
+    const myId = "u_" + Math.random().toString(36).slice(2, 8) + "_" + Date.now().toString(36).slice(-4);
 
     function setOnlineCount(count) {
       const safeCount = Math.max(1, Number(count) || 1);
@@ -258,7 +254,7 @@
       db.ref("presence").on("value", (snap) => {
         setOnlineCount(snap.numChildren());
       }, (err) => {
-        landingErr.textContent = "Presence read error: " + err.message;
+        landingErr.textContent = "Presence: " + err.message;
         setOnlineCount(1);
       });
     }
@@ -295,11 +291,10 @@
 
     let roomId = null;
     let roomRef = null;
-    let matchRef = null;
     let queueRef = null;
-    let retryTimer = null;
-    let isSearching = false;
+    let queueRootRef = null;
     let enteredRoom = false;
+    let isSearching = false;
     let msgRows = new Map();
 
     function setErr(t = "") { errLine.textContent = t; }
@@ -363,38 +358,28 @@
       });
     }
 
-    async function detachRoom() {
-      if (retryTimer) {
-        clearInterval(retryTimer);
-        retryTimer = null;
+    async function cleanupAll(markInactive = true) {
+      isSearching = false;
+      enteredRoom = false;
+      if (queueRootRef) {
+        queueRootRef.off();
+        queueRootRef = null;
       }
       if (roomRef) {
         roomRef.child("messages").off();
         roomRef.child("active").off();
+        if (markInactive) {
+          await roomRef.child("active").set(false).catch(() => {});
+        }
+        roomRef = null;
       }
-      if (matchRef) matchRef.off();
-      msgRows.clear();
-    }
-
-    async function cleanupAll(markInactive = true) {
-      isSearching = false;
-      enteredRoom = false;
-      await detachRoom();
       if (queueRef) {
         await queueRef.onDisconnect().cancel().catch(() => {});
         await queueRef.remove().catch(() => {});
         queueRef = null;
       }
-      if (matchRef) {
-        await matchRef.onDisconnect().cancel().catch(() => {});
-        await matchRef.remove().catch(() => {});
-        matchRef = null;
-      }
-      if (roomRef && markInactive) {
-        await roomRef.child("active").set(false).catch(() => {});
-      }
-      roomRef = null;
       roomId = null;
+      msgRows.clear();
     }
 
     document.getElementById("chatHomeBtn").addEventListener("click", async () => {
@@ -402,62 +387,25 @@
       showScreen("landing");
     });
 
-    async function tryMatchOnce(queueRoot) {
-      if (enteredRoom || !isSearching) return false;
-      const snap = await queueRoot.once("value");
-      const candidates = [];
-      snap.forEach((child) => {
-        const v = child.val();
-        if (child.key !== myId && v && v.status === "waiting") {
-          candidates.push({ id: child.key, joinedAt: v.joinedAt || 0 });
-        }
-      });
-      candidates.sort((a, b) => a.joinedAt - b.joinedAt);
-
-      for (const c of candidates) {
-        if (enteredRoom || !isSearching) return true;
-        const newRoomId = "r_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
-
-        const claimPartner = await queueRoot.child(c.id).transaction((curr) => {
-          if (!curr || curr.status !== "waiting") return;
-          return { ...curr, status: "matched", roomId: newRoomId, matchedWith: myId };
-        });
-        if (!claimPartner.committed) continue;
-
-        const claimMe = await queueRoot.child(myId).transaction((curr) => {
-          if (!curr || curr.status !== "waiting") return;
-          return { ...curr, status: "matched", roomId: newRoomId, matchedWith: c.id };
-        });
-        if (!claimMe.committed) {
-          await queueRoot.child(c.id).update({ status: "waiting", roomId: null, matchedWith: null }).catch(() => {});
-          continue;
-        }
-
-        await db.ref("rooms/" + newRoomId).set({
-          users: { [myId]: true, [c.id]: true },
-          active: true,
-          createdAt: firebase.database.ServerValue.TIMESTAMP
-        });
-
-        await db.ref("matches/" + c.id).set({
-          roomId: newRoomId,
-          peer: myId,
-          ts: firebase.database.ServerValue.TIMESTAMP
-        });
-
-        await queueRoot.child(c.id).remove().catch(() => {});
-        await queueRoot.child(myId).remove().catch(() => {});
-        queueRef = null;
-
-        if (!enteredRoom) {
-          enteredRoom = true;
-          if (matchRef) matchRef.off();
-          await db.ref("matches/" + myId).remove().catch(() => {});
-          enterRoom(newRoomId);
-        }
-        return true;
+    async function pairWith(partnerId) {
+      if (enteredRoom || !isSearching || !db) return;
+      const pairId = "room_" + [myId, partnerId].sort().join("__");
+      enteredRoom = true;
+      isSearching = false;
+      if (queueRootRef) {
+        queueRootRef.off();
+        queueRootRef = null;
       }
-      return false;
+
+      try {
+        await db.ref("rooms/" + pairId + "/active").set(true);
+        await db.ref("waiting_queue/" + myId).remove().catch(() => {});
+        await db.ref("waiting_queue/" + partnerId).remove().catch(() => {});
+        enterRoom(pairId);
+      } catch (e) {
+        enteredRoom = false;
+        setErr("Pair error: " + e.message);
+      }
     }
 
     async function findOrWait() {
@@ -477,65 +425,46 @@
       isSearching = true;
       enteredRoom = false;
 
-      const queueRoot = db.ref("waiting_queue");
-
       try {
-        await queueRoot.child(myId).remove().catch(() => {});
-        matchRef = db.ref("matches/" + myId);
-        await matchRef.remove().catch(() => {});
-        matchRef.onDisconnect().remove();
-
-        matchRef.on("value", async (s) => {
-          if (enteredRoom || !isSearching) return;
-          const data = s.val();
-          if (!data || !data.roomId) return;
-          enteredRoom = true;
-          const targetRoom = data.roomId;
-          matchRef.off();
-          await matchRef.remove().catch(() => {});
-          if (queueRef) {
-            await queueRef.onDisconnect().cancel().catch(() => {});
-            await queueRef.remove().catch(() => {});
-            queueRef = null;
-          }
-          enterRoom(targetRoom);
-        });
-
-        queueRef = queueRoot.child(myId);
+        queueRef = db.ref("waiting_queue/" + myId);
         await queueRef.set({
-          status: "waiting",
+          waiting: true,
           region,
           interest,
-          joinedAt: firebase.database.ServerValue.TIMESTAMP
+          joinedAt: Date.now()
         });
         queueRef.onDisconnect().remove();
 
-        await tryMatchOnce(queueRoot);
-
-        // Retry every 1.8s until matched or cancelled
-        retryTimer = setInterval(async () => {
-          if (!isSearching || enteredRoom) {
-            clearInterval(retryTimer);
-            retryTimer = null;
+        queueRootRef = db.ref("waiting_queue");
+        queueRootRef.on("value", async (snap) => {
+          if (enteredRoom || !isSearching) return;
+          const entries = [];
+          snap.forEach((child) => {
+            const v = child.val();
+            if (v && v.waiting === true) {
+              entries.push({ id: child.key, joinedAt: v.joinedAt || 0 });
+            }
+          });
+          if (entries.length < 2) {
+            setErr("Queue count: " + entries.length + " (waiting for peer)");
             return;
           }
-          try {
-            await tryMatchOnce(queueRoot);
-          } catch (_) {}
-        }, 1800);
+          entries.sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
+          const myIndex = entries.findIndex((x) => x.id === myId);
+          if (myIndex === -1) return;
+          const partner = myIndex === 0 ? entries[1] : entries[0];
+          setErr("");
+          await pairWith(partner.id);
+        }, (err) => {
+          setErr("Queue error: " + err.message);
+        });
       } catch (e) {
-        setErr("Match error: " + (e.message || "check Firebase Rules"));
+        setErr("Queue write error: " + e.message);
         setChip("end", "Error");
       }
     }
 
     function enterRoom(id) {
-      if (retryTimer) {
-        clearInterval(retryTimer);
-        retryTimer = null;
-      }
-      isSearching = false;
-      enteredRoom = true;
       roomId = id;
       roomRef = db.ref("rooms/" + id);
       msgRows.clear();
@@ -570,9 +499,7 @@
           addSys("Stranger left the chat.", true);
           msgInput.disabled = true;
           sendBtn.disabled = true;
-          await detachRoom();
-          roomRef = null;
-          roomId = null;
+          await cleanupAll(false);
           renderChatOver();
         }
       });
@@ -591,7 +518,7 @@
         });
         setErr("");
       } catch (e) {
-        setErr("Send failed: check Firebase Rules");
+        setErr("Send failed: " + e.message);
       }
     }
 
@@ -621,7 +548,6 @@
     });
 
     window.addEventListener("pagehide", () => {
-      if (retryTimer) clearInterval(retryTimer);
       if (db) db.ref("presence/" + myId).remove().catch(() => {});
       if (queueRef) queueRef.remove().catch(() => {});
       if (roomRef) roomRef.child("active").set(false).catch(() => {});
