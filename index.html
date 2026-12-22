@@ -286,6 +286,7 @@
 
     const REPORT_EMAIL = "ariyanflyxo@hotmail.com";
 
+    // Unregister stale service workers
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then((regs) => {
         regs.forEach((r) => r.unregister().catch(() => {}));
@@ -403,7 +404,7 @@
     let roomRef = null;
     let queueRef = null;
     let queueRootRef = null;
-    let roomWatchRef = null;
+    let myMatchRef = null;
     let chatTimerInterval = null;
     let chatStartTime = 0;
     let typingTimeout = null;
@@ -570,7 +571,7 @@
 
     function detachListenersOnly() {
       if (queueRootRef) { queueRootRef.off(); queueRootRef = null; }
-      if (roomWatchRef) { roomWatchRef.off(); roomWatchRef = null; }
+      if (myMatchRef) { myMatchRef.off(); myMatchRef = null; }
       if (roomRef) {
         roomRef.child("messages").off();
         roomRef.child("active").off();
@@ -582,6 +583,7 @@
     async function cleanupAll(markInactive = true) {
       const prevRoomRef = roomRef;
       const prevQueueRef = queueRef;
+      const prevMatchRef = myMatchRef;
       isSearching = false;
       enteredRoom = false;
       stopTimer();
@@ -597,6 +599,10 @@
         await prevQueueRef.onDisconnect().cancel().catch(() => {});
         await prevQueueRef.remove().catch(() => {});
         queueRef = null;
+      }
+      if (prevMatchRef) {
+        await prevMatchRef.onDisconnect().cancel().catch(() => {});
+        await prevMatchRef.remove().catch(() => {});
       }
       roomId = null;
       msgRows.clear();
@@ -623,6 +629,24 @@
       enteredRoom = false;
 
       try {
+        myMatchRef = db.ref("matches/" + myId);
+        await myMatchRef.remove().catch(() => {});
+        myMatchRef.onDisconnect().remove();
+
+        myMatchRef.on("value", (mSnap) => {
+          const mVal = mSnap.val();
+          if (mVal && mVal.roomId && !enteredRoom && isSearching) {
+            const targetRoom = mVal.roomId;
+            enteredRoom = true;
+            isSearching = false;
+            detachListenersOnly();
+            db.ref("matches/" + myId).remove().catch(() => {});
+            db.ref("waiting_queue/" + myId).remove().catch(() => {});
+            queueRef = null;
+            enterRoom(targetRoom);
+          }
+        });
+
         queueRef = db.ref("waiting_queue/" + myId);
         await queueRef.set({ waiting: true, region, interest, joinedAt: Date.now() });
         queueRef.onDisconnect().remove();
@@ -644,21 +668,12 @@
           const partner = myIndex === 0 ? entries[1] : entries[0];
           const pairId = "room_" + [myId, partner.id].sort().join("__");
 
-          if (!roomWatchRef) {
-            roomWatchRef = db.ref("rooms/" + pairId + "/active");
-            roomWatchRef.on("value", (rSnap) => {
-              if (rSnap.val() === true && !enteredRoom && isSearching) {
-                enteredRoom = true;
-                isSearching = false;
-                detachListenersOnly();
-                db.ref("waiting_queue/" + myId).remove().catch(() => {});
-                queueRef = null;
-                enterRoom(pairId);
-              }
-            });
+          // Lexicographically smaller ID creates the room and match pointers for both
+          if (myId < partner.id) {
+            db.ref("rooms/" + pairId + "/active").set(true).catch(() => {});
+            db.ref("matches/" + partner.id).set({ roomId: pairId, ts: Date.now() }).catch(() => {});
+            db.ref("matches/" + myId).set({ roomId: pairId, ts: Date.now() }).catch(() => {});
           }
-
-          db.ref("rooms/" + pairId + "/active").set(true).catch(() => {});
         });
       } catch (_) {
         setChip("end", "Error");
@@ -772,6 +787,7 @@
       if (e.key === "Enter") { e.preventDefault(); sendMsg(); }
     });
 
+    // Report Modal logic (Firebase + FormSubmit AJAX + Hidden Form Fallback)
     const reportModal = document.getElementById("reportModal");
     const reportNote = document.getElementById("reportNote");
     const modalStatus = document.getElementById("modalStatus");
@@ -879,6 +895,7 @@
     window.addEventListener("pagehide", () => {
       if (db) db.ref("presence/" + myId).remove().catch(() => {});
       if (queueRef) queueRef.remove().catch(() => {});
+      if (myMatchRef) myMatchRef.remove().catch(() => {});
       if (roomRef) roomRef.child("active").set(false).catch(() => {});
     });
   </script>
