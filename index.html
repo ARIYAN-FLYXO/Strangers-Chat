@@ -49,7 +49,8 @@
     .zero-list li::before { content: "✓ "; color: var(--green); font-weight: 700; }
 
     .top-bar { height: 58px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
-    .icon-btn { background: transparent; border: none; color: var(--text); font-size: 1.2rem; cursor: pointer; padding: 6px 10px; }
+    .icon-btn { background: transparent; border: none; color: var(--text); font-size: 1.1rem; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+    .icon-btn:active { background: var(--surface-2); }
 
     .rules-wrap { padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 10px; }
     .rule-row { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 0.88rem; }
@@ -65,15 +66,23 @@
 
     .check-row { display: flex; gap: 10px; align-items: center; font-size: 0.86rem; color: var(--muted); padding: 6px 2px; }
 
-    .chat-head { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
-    .chat-head-left { display: flex; align-items: center; gap: 10px; }
-    .chat-title { font-weight: 700; font-size: 0.96rem; }
-    .chat-sub { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .chat-head { padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; gap: 6px; }
+    .chat-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .chat-title { font-weight: 700; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-sub { font-size: 0.75rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 
-    .status-banner { text-align: center; padding: 10px 12px 4px; flex-shrink: 0; }
-    .status-chip { display: inline-block; padding: 4px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--green-dark); color: #6ce9a6; }
+    .head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .status-banner { text-align: center; padding: 10px 12px 4px; flex-shrink: 0; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .status-chip { display: inline-block; padding: 4px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background: var(--green-dark); color: #6ce9a6; }
     .status-chip.wait { background: #2b240c; color: #fde047; }
     .status-chip.end { background: #2c1414; color: #fca5a5; }
+    .status-chip.neutral { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    .ice-bar { display: none; gap: 6px; padding: 6px 12px; overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
+    .ice-bar.show { display: flex; }
+    .ice-chip { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); border-radius: 999px; padding: 6px 11px; font-size: 0.76rem; white-space: nowrap; cursor: pointer; }
+    .ice-chip:active { border-color: var(--green); }
 
     .messages { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
     .sys-note { text-align: center; font-size: 0.84rem; color: var(--muted); margin: 6px 0; }
@@ -83,10 +92,12 @@
     .msg-wrap.me { align-self: flex-end; align-items: flex-end; }
     .msg-wrap.them { align-self: flex-start; align-items: flex-start; }
 
-    .bubble { padding: 10px 14px; border-radius: 18px; font-size: 0.95rem; line-height: 1.4; word-break: break-word; }
+    .bubble { padding: 10px 14px; border-radius: 18px; font-size: 0.95rem; line-height: 1.4; word-break: break-word; cursor: pointer; }
     .msg-wrap.me .bubble { background: var(--green); color: #05160e; font-weight: 500; border-bottom-right-radius: 5px; }
     .msg-wrap.them .bubble { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 5px; }
     .meta { font-size: 0.72rem; color: var(--muted); margin-top: 3px; padding: 0 4px; }
+
+    .typing-line { font-size: 0.78rem; color: var(--muted); padding: 0 14px 4px; min-height: 18px; flex-shrink: 0; }
 
     .chat-over-card { margin: 8px 0; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
     .over-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -94,12 +105,22 @@
     .over-btn.primary { background: var(--green); color: #05160e; border: none; }
 
     .composer { padding: 10px 12px 12px; border-top: 1px solid var(--border); background: var(--bg); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .next-btn { height: 46px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+    .next-btn { height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.85rem; }
     .input-box { flex: 1; height: 46px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); padding: 0 16px; font-size: 0.95rem; outline: none; }
     .input-box:focus { border-color: var(--green); }
     .send-circle { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--green); color: #05160e; font-weight: 800; font-size: 1rem; cursor: pointer; flex-shrink: 0; }
     .send-circle:disabled, .input-box:disabled { opacity: 0.45; }
-    .err-line { font-size: 0.72rem; color: #fca5a5; text-align: center; padding: 0 12px 6px; min-height: 18px; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .reason-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .reason-btn { padding: 10px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 0.84rem; cursor: pointer; }
+    .reason-btn.active { border-color: var(--coral); background: #2c1414; color: #fca5a5; }
+    .modal-card textarea { width: 100%; min-height: 76px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); padding: 10px; font-size: 0.88rem; outline: none; resize: vertical; }
+
+    .toast { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); padding: 8px 14px; border-radius: 999px; font-size: 0.8rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 60; }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
@@ -125,7 +146,6 @@
           <li>Deleted when you leave</li>
         </ul>
       </div>
-      <div id="landingErr" class="err-line"></div>
     </section>
 
     <section id="screenSetup" class="screen">
@@ -169,23 +189,33 @@
         <div class="chat-head-left">
           <button id="chatHomeBtn" class="icon-btn" type="button" title="Home">⌂</button>
           <div class="logo-pair"><span class="c1"></span><span class="c2"></span></div>
-          <div>
+          <div style="min-width:0;">
             <div class="chat-title">Chatting with a stranger</div>
             <div class="chat-sub"><span class="online-dot"></span><span id="chatOnline">1</span> online</div>
           </div>
         </div>
-        <button id="reportBtn" class="next-btn" type="button" style="height:34px;padding:0 10px;font-size:0.78rem;">Report</button>
+        <div class="head-actions">
+          <button id="soundBtn" class="icon-btn" type="button" title="Toggle sound">🔊</button>
+          <button id="reportBtn" class="next-btn" type="button" style="height:34px;padding:0 10px;font-size:0.78rem;">Report</button>
+        </div>
       </div>
 
       <div class="status-banner">
         <span id="statusChip" class="status-chip wait">Searching</span>
+        <span id="timerChip" class="status-chip neutral" style="display:none;">00:00</span>
+      </div>
+
+      <div id="iceBar" class="ice-bar">
+        <button class="ice-chip" data-text="Hi! Where are you from?">Hi! Where are you from?</button>
+        <button class="ice-chip" data-text="Bored, let's chat.">Bored, let's chat.</button>
+        <button class="ice-chip" data-text="Any anime or movie recs?">Any anime or movie recs?</button>
       </div>
 
       <div id="messages" class="messages">
         <div class="sys-note">Looking for a stranger...</div>
       </div>
 
-      <div id="errLine" class="err-line"></div>
+      <div id="typingLine" class="typing-line"></div>
 
       <div class="composer">
         <button id="nextBtn" class="next-btn" type="button">Next</button>
@@ -194,6 +224,25 @@
       </div>
     </section>
   </div>
+
+  <div id="reportModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="font-weight:700;font-size:1rem;">Report stranger</div>
+      <div class="reason-list">
+        <button class="reason-btn active" data-reason="Spam" type="button">Spam</button>
+        <button class="reason-btn" data-reason="Harassment" type="button">Harassment</button>
+        <button class="reason-btn" data-reason="NSFW" type="button">NSFW</button>
+        <button class="reason-btn" data-reason="Scam / Links" type="button">Scam / Links</button>
+      </div>
+      <textarea id="reportNote" placeholder="Optional details..."></textarea>
+      <div class="over-grid">
+        <button id="cancelReportBtn" class="over-btn" type="button">Cancel</button>
+        <button id="submitReportBtn" class="over-btn primary" type="button" style="background:var(--coral);color:#fff;">Send report</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -209,7 +258,8 @@
       measurementId: "G-T108B8NC7F"
     };
 
-    // Unregister stale service worker so old index.html never sticks
+    const REPORT_EMAIL = "ariyanflyxo@hotmail.com";
+
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then((regs) => {
         regs.forEach((r) => r.unregister().catch(() => {}));
@@ -221,11 +271,43 @@
       setup: document.getElementById("screenSetup"),
       chat: document.getElementById("screenChat")
     };
-    const landingErr = document.getElementById("landingErr");
 
     function showScreen(name) {
       Object.values(screens).forEach((s) => s.classList.remove("active"));
       if (screens[name]) screens[name].classList.add("active");
+    }
+
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    let soundEnabled = true;
+    const soundBtn = document.getElementById("soundBtn");
+    soundBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? "🔊" : "🔇";
+      showToast(soundEnabled ? "Sound on" : "Sound muted");
+    });
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 660;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.08);
+      } catch (_) {}
     }
 
     document.getElementById("openSetupBtn").addEventListener("click", () => showScreen("setup"));
@@ -235,9 +317,7 @@
     try {
       if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       db = firebase.database();
-    } catch (e) {
-      landingErr.textContent = "DB init: " + e.message;
-    }
+    } catch (_) {}
 
     const myId = "u_" + Math.random().toString(36).slice(2, 8) + "_" + Date.now().toString(36).slice(-4);
 
@@ -256,13 +336,7 @@
           myPresenceRef.set({ online: true, ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
         }
       });
-
-      db.ref("presence").on("value", (snap) => {
-        setOnlineCount(snap.numChildren());
-      }, (err) => {
-        landingErr.textContent = "Presence: " + err.message;
-        setOnlineCount(1);
-      });
+      db.ref("presence").on("value", (snap) => setOnlineCount(snap.numChildren()), () => setOnlineCount(1));
     }
 
     let region = "world";
@@ -288,26 +362,51 @@
     });
 
     const messagesEl = document.getElementById("messages");
+    const typingLine = document.getElementById("typingLine");
+    const iceBar = document.getElementById("iceBar");
+    const timerChip = document.getElementById("timerChip");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
     const nextBtn = document.getElementById("nextBtn");
     const reportBtn = document.getElementById("reportBtn");
     const statusChip = document.getElementById("statusChip");
-    const errLine = document.getElementById("errLine");
 
     let roomId = null;
     let roomRef = null;
     let queueRef = null;
     let queueRootRef = null;
     let roomWatchRef = null;
+    let chatTimerInterval = null;
+    let typingTimeout = null;
     let enteredRoom = false;
     let isSearching = false;
     let msgRows = new Map();
+    let recentTranscript = [];
 
-    function setErr(t = "") { errLine.textContent = t; }
     function setChip(type, text) {
       statusChip.className = "status-chip " + type;
       statusChip.textContent = text;
+    }
+
+    function startTimer() {
+      stopTimer();
+      const start = Date.now();
+      timerChip.style.display = "inline-block";
+      timerChip.textContent = "00:00";
+      chatTimerInterval = setInterval(() => {
+        const sec = Math.floor((Date.now() - start) / 1000);
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        timerChip.textContent = m + ":" + s;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (chatTimerInterval) {
+        clearInterval(chatTimerInterval);
+        chatTimerInterval = null;
+      }
+      timerChip.style.display = "none";
     }
 
     function addSys(text, isLeft = false) {
@@ -326,6 +425,10 @@
         const bubble = document.createElement("div");
         bubble.className = "bubble";
         bubble.textContent = text;
+        bubble.title = "Tap to copy";
+        bubble.addEventListener("click", () => {
+          navigator.clipboard?.writeText(text).then(() => showToast("Copied")).catch(() => {});
+        });
         const meta = document.createElement("div");
         meta.className = "meta";
         meta.textContent = mine ? (seen ? "Seen" : "Sent") : "";
@@ -333,6 +436,8 @@
         wrap.appendChild(meta);
         messagesEl.appendChild(wrap);
         msgRows.set(key, wrap);
+        recentTranscript.push((mine ? "You: " : "Stranger: ") + text);
+        if (!mine) playChime();
       } else if (mine && seen) {
         wrap.querySelector(".meta").textContent = "Seen";
       }
@@ -340,6 +445,9 @@
     }
 
     function renderChatOver() {
+      stopTimer();
+      iceBar.classList.remove("show");
+      typingLine.textContent = "";
       const card = document.createElement("div");
       card.className = "chat-over-card";
       card.innerHTML = `
@@ -356,7 +464,7 @@
       card.querySelector("#overHome").addEventListener("click", () => showScreen("landing"));
       card.querySelector("#overNew").addEventListener("click", () => findOrWait());
       card.querySelector("#overSave").addEventListener("click", () => {
-        const lines = [...messagesEl.querySelectorAll(".bubble")].map((b) => b.textContent).join("\n");
+        const lines = recentTranscript.join("\n") || "No messages.";
         const blob = new Blob([lines], { type: "text/plain" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
@@ -368,20 +476,17 @@
     async function cleanupAll(markInactive = true) {
       isSearching = false;
       enteredRoom = false;
-      if (queueRootRef) {
-        queueRootRef.off();
-        queueRootRef = null;
-      }
-      if (roomWatchRef) {
-        roomWatchRef.off();
-        roomWatchRef = null;
-      }
+      stopTimer();
+      iceBar.classList.remove("show");
+      typingLine.textContent = "";
+
+      if (queueRootRef) { queueRootRef.off(); queueRootRef = null; }
+      if (roomWatchRef) { roomWatchRef.off(); roomWatchRef = null; }
       if (roomRef) {
         roomRef.child("messages").off();
         roomRef.child("active").off();
-        if (markInactive) {
-          await roomRef.child("active").set(false).catch(() => {});
-        }
+        roomRef.child("typing").off();
+        if (markInactive) await roomRef.child("active").set(false).catch(() => {});
         roomRef = null;
       }
       if (queueRef) {
@@ -399,14 +504,11 @@
     });
 
     async function findOrWait() {
-      setErr("");
       showScreen("chat");
-      if (!db) {
-        setErr("Database not connected");
-        return;
-      }
+      if (!db) return;
 
       await cleanupAll(true);
+      recentTranscript = [];
       messagesEl.innerHTML = "";
       addSys("Looking for a stranger...");
       setChip("wait", "Searching");
@@ -417,12 +519,7 @@
 
       try {
         queueRef = db.ref("waiting_queue/" + myId);
-        await queueRef.set({
-          waiting: true,
-          region,
-          interest,
-          joinedAt: Date.now()
-        });
+        await queueRef.set({ waiting: true, region, interest, joinedAt: Date.now() });
         queueRef.onDisconnect().remove();
 
         queueRootRef = db.ref("waiting_queue");
@@ -431,15 +528,9 @@
           const entries = [];
           snap.forEach((child) => {
             const v = child.val();
-            if (v && v.waiting === true) {
-              entries.push({ id: child.key, joinedAt: v.joinedAt || 0 });
-            }
+            if (v && v.waiting === true) entries.push({ id: child.key, joinedAt: v.joinedAt || 0 });
           });
-
-          if (entries.length < 2) {
-            setErr("Queue count: " + entries.length + " (waiting for peer)");
-            return;
-          }
+          if (entries.length < 2) return;
 
           entries.sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
           const myIndex = entries.findIndex((x) => x.id === myId);
@@ -448,7 +539,6 @@
           const partner = myIndex === 0 ? entries[1] : entries[0];
           const pairId = "room_" + [myId, partner.id].sort().join("__");
 
-          // Both users watch the same room path; first creates active:true
           if (!roomWatchRef) {
             roomWatchRef = db.ref("rooms/" + pairId + "/active");
             roomWatchRef.on("value", async (rSnap) => {
@@ -464,17 +554,9 @@
             });
           }
 
-          try {
-            await db.ref("rooms/" + pairId + "/active").set(true);
-            setErr("");
-          } catch (e) {
-            setErr("Room error: " + e.message);
-          }
-        }, (err) => {
-          setErr("Queue error: " + err.message);
+          await db.ref("rooms/" + pairId + "/active").set(true).catch(() => {});
         });
-      } catch (e) {
-        setErr("Queue write error: " + e.message);
+      } catch (_) {
         setChip("end", "Error");
       }
     }
@@ -485,12 +567,21 @@
       msgRows.clear();
 
       setChip("", "Connected");
+      startTimer();
+      iceBar.classList.add("show");
       addSys("You are now chatting with a stranger. Say hi!");
       msgInput.disabled = false;
       sendBtn.disabled = false;
       msgInput.focus();
 
       roomRef.child("active").onDisconnect().set(false);
+      roomRef.child("typing/" + myId).onDisconnect().remove();
+
+      roomRef.child("typing").on("value", (snap) => {
+        const val = snap.val() || {};
+        const peerTyping = Object.keys(val).some((k) => k !== myId && val[k] === true);
+        typingLine.textContent = peerTyping ? "Stranger is typing..." : "";
+      });
 
       roomRef.child("messages").on("child_added", (s) => {
         const m = s.val();
@@ -520,26 +611,44 @@
       });
     }
 
-    async function sendMsg() {
-      const text = msgInput.value.trim();
+    async function sendText(text) {
       if (!text || !roomRef || !roomId) return;
-      msgInput.value = "";
       try {
+        await roomRef.child("typing/" + myId).set(false).catch(() => {});
         await roomRef.child("messages").push({
           sender: myId,
           text,
           seen: false,
           ts: firebase.database.ServerValue.TIMESTAMP
         });
-        setErr("");
-      } catch (e) {
-        setErr("Send failed: " + e.message);
+      } catch (_) {
+        showToast("Send failed");
       }
     }
 
+    async function sendMsg() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      msgInput.value = "";
+      await sendText(text);
+    }
+
+    msgInput.addEventListener("input", () => {
+      if (!roomRef || !roomId) return;
+      roomRef.child("typing/" + myId).set(true).catch(() => {});
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        roomRef?.child("typing/" + myId).set(false).catch(() => {});
+      }, 1400);
+    });
+
+    document.querySelectorAll(".ice-chip").forEach((btn) => {
+      btn.addEventListener("click", () => sendText(btn.dataset.text));
+    });
+
     document.getElementById("startChatBtn").addEventListener("click", () => {
       if (!document.getElementById("ageCheck").checked) {
-        setErr("Please confirm you are 18 or older.");
+        showToast("Confirm 18+ first");
         return;
       }
       findOrWait();
@@ -551,15 +660,71 @@
       if (e.key === "Enter") { e.preventDefault(); sendMsg(); }
     });
 
-    reportBtn.addEventListener("click", async () => {
-      if (!roomId || !db) return;
-      await db.ref("reports").push({ roomId, by: myId, ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {});
+    const reportModal = document.getElementById("reportModal");
+    const reportNote = document.getElementById("reportNote");
+    let selectedReason = "Spam";
+
+    reportBtn.addEventListener("click", () => {
+      if (!roomId) { showToast("Not in a chat"); return; }
+      reportModal.classList.add("open");
+    });
+
+    document.getElementById("cancelReportBtn").addEventListener("click", () => {
+      reportModal.classList.remove("open");
+    });
+
+    document.querySelectorAll(".reason-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".reason-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedReason = btn.dataset.reason;
+      });
+    });
+
+    document.getElementById("submitReportBtn").addEventListener("click", async () => {
+      const currentRoom = roomId;
+      const noteText = reportNote.value.trim();
+      const transcriptText = recentTranscript.slice(-15).join("\n");
+      const payload = {
+        roomId: currentRoom,
+        by: myId,
+        reason: selectedReason,
+        note: noteText,
+        transcript: transcriptText,
+        ts: firebase.database.ServerValue.TIMESTAMP
+      };
+
+      if (db) {
+        await db.ref("reports").push(payload).catch(() => {});
+      }
+
+      try {
+        await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(REPORT_EMAIL)}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            _subject: `TwoStrangers Report: ${selectedReason}`,
+            room_id: currentRoom,
+            reported_by: myId,
+            reason: selectedReason,
+            note: noteText || "(none)",
+            recent_messages: transcriptText || "(none)"
+          })
+        });
+      } catch (_) {}
+
+      reportNote.value = "";
+      reportModal.classList.remove("open");
       await cleanupAll(true);
       setChip("end", "Reported");
-      addSys("User reported. Chat ended.", true);
+      addSys("Report sent. Chat ended.", true);
       msgInput.disabled = true;
       sendBtn.disabled = true;
       renderChatOver();
+      showToast("Report sent");
     });
 
     window.addEventListener("pagehide", () => {
